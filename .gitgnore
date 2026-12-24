@@ -1,0 +1,10 @@
+.venv/
+.venv313/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+brain_samples/
+retina_samples/
+Data/
+*.pth
+*.onnx
