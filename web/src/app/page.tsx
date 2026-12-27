@@ -3,6 +3,8 @@ import TutorialDrawer from "@/components/TutorialDrawer";
 
 import { useEffect, useState } from "react";
 
+import MriSliceGrid from "./components/MriSliceGrid";
+
 interface Study {
   id: string;
   patient_label: string;

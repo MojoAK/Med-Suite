@@ -424,3 +424,59 @@ def build_report(req: ReportDraftRequest):
             lines.append("- **Top-3:** " + ", ".join(f"{k} ({v:.3f})" for k, v in inf.top3.items()))
     lines += ["", "## Reviewer Notes", req.reviewer_notes.strip() or "_None recorded._", ""]
     return "\n".join(lines)
+
+import base64
+import io
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from fastapi import HTTPException, Query
+
+SAMPLES_MRI_DIR = Path("samples/mri_8slice")
+
+
+def _encode_png_b64(img: Image.Image) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+@app.get("/api/samples/mri-grid")
+def get_mri_sample_grid(threshold: float = Query(0.55, ge=0.05, le=0.95)):
+    files = sorted(SAMPLES_MRI_DIR.glob("*.png"))[:8]
+    if not files:
+        raise HTTPException(
+            status_code=404,
+            detail="No MRI slices found in samples/mri_8slice. Run scripts/make_mri_samples.py first.",
+        )
+
+    slices = []
+    for idx, path in enumerate(files, start=1):
+        raw = Image.open(path).convert("L").resize((128, 128))
+        arr = np.asarray(raw, dtype=np.float32) / 255.0
+
+        mask = arr >= threshold
+        area_pct = round(float(np.mean(mask) * 100.0), 2)
+
+        rgb = np.stack([arr, arr, arr], axis=-1)
+        rgb[mask, 0] = np.clip(rgb[mask, 0] * 0.5 + 0.5, 0.0, 1.0)
+        rgb[mask, 1] = rgb[mask, 1] * 0.35
+        rgb[mask, 2] = rgb[mask, 2] * 0.35
+        overlay = Image.fromarray((rgb * 255).astype(np.uint8), mode="RGB")
+
+        slices.append(
+            {
+                "slice_index": idx,
+                "filename": path.name,
+                "area_pct": area_pct,
+                "image_b64": _encode_png_b64(raw),
+                "overlay_b64": _encode_png_b64(overlay),
+            }
+        )
+
+    return {
+        "case_id": "DEMO-MRI-8SLICE",
+        "threshold": threshold,
+        "count": len(slices),
+        "slices": slices,
+    }
