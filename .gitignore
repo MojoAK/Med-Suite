@@ -8,3 +8,4 @@ retina_samples/
 Data/
 *.pth
 *.onnx
+logs/*.jsonl
