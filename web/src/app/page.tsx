@@ -1,4 +1,5 @@
 ﻿"use client";
+import TutorialDrawer from "@/components/TutorialDrawer";
 
 import { useEffect, useState } from "react";
 
@@ -57,6 +58,7 @@ interface SignalAnalysisResponse {
 const API = "http://localhost:8000";
 
 export default function MedSuiteHome() {
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tab, setTab] = useState<"worklist" | "reading" | "signals" | "models">("reading");
   const [studies, setStudies] = useState<Study[]>([]);
   const [models, setModels] = useState<ModelCard[]>([]);
@@ -201,6 +203,7 @@ export default function MedSuiteHome() {
             API: {apiStatus}
           </span>
         </nav>
+              <button type="button" onClick={() => setTutorialOpen(true)} className="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">Tutorial</button>
       </header>
 
       <main className="flex-1 p-5 max-w-7xl w-full mx-auto space-y-4">
@@ -558,6 +561,8 @@ export default function MedSuiteHome() {
           </div>
         )}
       </main>
+      <TutorialDrawer open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }
+
